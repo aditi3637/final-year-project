@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lung Cancer Detection System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Lung Cancer Detection System</h1>
+            <p class="subtitle">AI-Powered CT Scan Analysis</p>
+        </header>
+
+        <div id="loginSection" class="section">
+            <div class="login-box">
+                <h2 id="authTitle">Login</h2>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="userId">User ID</label>
+                        <input type="text" id="userId" name="userId" required placeholder="Enter your ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required placeholder="Enter your password">
+                    </div>
+                    <div id="registerFields" class="register-fields">
+                        <div class="form-group">
+                            <label for="name">Full Name</label>
+                            <input type="text" id="name" name="name" placeholder="Enter your full name">
+                        </div>
+                        <div class="form-group">
+                            <label for="role">Role</label>
+                            <select id="role" name="role">
+                                <option value="patient">Patient</option>
+                                <option value="doctor">Doctor</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary" id="authBtn">Login</button>
+                </form>
+                <p class="toggle-text">
+                    <span id="toggleText">Don't have an account?</span>
+                    <a href="#" id="toggleAuth">Create new account</a>
+                </p>
+                <p class="demo-info">Demo IDs: admin/admin123, doctor1/doc123, patient001/patient123</p>
+                <p id="loginError" class="error-message"></p>
+                <p id="loginSuccess" class="success-message"></p>
+            </div>
+        </div>
+
+        <div id="dashboardSection" class="section hidden">
+            <div class="dashboard">
+                <div class="user-info">
+                    <span id="userName"></span>
+                    <button id="logoutBtn" class="btn-secondary">Logout</button>
+                </div>
+
+                <div class="upload-box">
+                    <h2>Upload CT Scan</h2>
+                    <form id="uploadForm">
+                        <div class="drop-zone" id="dropZone">
+                            <input type="file" id="fileInput" name="file" accept=".png,.jpg,.jpeg,.dcm" required>
+                            <div class="drop-zone-content">
+                                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <p>Drag & drop CT scan image here</p>
+                                <p class="or-text">or</p>
+                                <button type="button" class="btn-browse" id="browseBtn">Browse Files</button>
+                                <p class="file-types">Supported: PNG, JPG, JPEG, DCM</p>
+                            </div>
+                            <div id="previewContainer" class="preview-container hidden">
+                                <img id="imagePreview" src="" alt="Preview">
+                                <p id="fileName"></p>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" id="analyzeBtn">Analyze Scan</button>
+                    </form>
+                </div>
+
+                <div id="resultSection" class="result-box hidden">
+                    <h2>Analysis Result</h2>
+                    <div class="result-content">
+                        <div class="result-image">
+                            <img id="resultImage" src="" alt="Analyzed CT Scan">
+                        </div>
+                        <div class="result-details">
+                            <div class="result-item">
+                                <span class="label">Prediction:</span>
+                                <span id="predictionClass" class="value"></span>
+                            </div>
+                            <div class="result-item">
+                                <span class="label">Confidence:</span>
+                                <span id="confidenceScore" class="value"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="uploadError" class="error-message"></p>
+                <p id="uploadSuccess" class="success-message"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const uploadForm = document.getElementById('uploadForm');
+        const loginSection = document.getElementById('loginSection');
+        const dashboardSection = document.getElementById('dashboardSection');
+        const resultSection = document.getElementById('resultSection');
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const browseBtn = document.getElementById('browseBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const toggleAuth = document.getElementById('toggleAuth');
+        const authTitle = document.getElementById('authTitle');
+        const authBtn = document.getElementById('authBtn');
+        const toggleText = document.getElementById('toggleText');
+        const registerFields = document.getElementById('registerFields');
+
+        let isRegisterMode = false;
+        let loggedInUser = null;
+
+        toggleAuth.addEventListener('click', (e) => {
+            e.preventDefault();
+            isRegisterMode = !isRegisterMode;
+            
+            if (isRegisterMode) {
+                authTitle.textContent = 'Create Account';
+                authBtn.textContent = 'Register';
+                toggleText.textContent = 'Already have an account?';
+                toggleAuth.textContent = 'Login here';
+                registerFields.classList.add('active');
+                document.getElementById('name').required = true;
+                document.getElementById('loginError').textContent = '';
+                document.getElementById('loginSuccess').textContent = '';
+            } else {
+                authTitle.textContent = 'Login';
+                authBtn.textContent = 'Login';
+                toggleText.textContent = "Don't have an account?";
+                toggleAuth.textContent = 'Create new account';
+                registerFields.classList.remove('active');
+                document.getElementById('name').required = false;
+                document.getElementById('loginError').textContent = '';
+                document.getElementById('loginSuccess').textContent = '';
+            }
+        });
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('userId').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('loginError');
+            const successMsg = document.getElementById('loginSuccess');
+
+            if (isRegisterMode) {
+                const name = document.getElementById('name').value;
+                const role = document.getElementById('role').value;
+
+                if (!name) {
+                    errorMsg.textContent = 'Please enter your full name';
+                    return;
+                }
+                
+                try {
+                    const response = await fetch('/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId, password, name, role })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        successMsg.textContent = data.message;
+                        errorMsg.textContent = '';
+                        isRegisterMode = false;
+                        authTitle.textContent = 'Login';
+                        authBtn.textContent = 'Login';
+                        toggleText.textContent = "Don't have an account?";
+                        toggleAuth.textContent = 'Create new account';
+                        registerFields.classList.remove('active');
+                        document.getElementById('name').required = false;
+                        loginForm.reset();
+                    } else {
+                        errorMsg.textContent = data.message;
+                        successMsg.textContent = '';
+                    }
+                } catch (error) {
+                    errorMsg.textContent = 'Registration failed. Please try again.';
+                }
+            } else {
+                try {
+                    const response = await fetch('/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ userId, password })
+                    });
+                    const data = await response.json();
+
+                    if (data.success) {
+                        loggedInUser = data.user;
+                        document.getElementById('userName').textContent = `Welcome, ${data.user.name}`;
+                        loginSection.classList.add('hidden');
+                        dashboardSection.classList.remove('hidden');
+                        errorMsg.textContent = '';
+                        successMsg.textContent = '';
+                    } else {
+                        errorMsg.textContent = data.message;
+                        successMsg.textContent = '';
+                    }
+                } catch (error) {
+                    errorMsg.textContent = 'Login failed. Please try again.';
+                }
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            loggedInUser = null;
+            loginForm.reset();
+            dashboardSection.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            resetUpload();
+        });
+
+        browseBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                showPreview(file);
+            }
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                fileInput.files = e.dataTransfer.files;
+                showPreview(file);
+            }
+        });
+
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                document.getElementById('fileName').textContent = file.name;
+                document.querySelector('.drop-zone-content').classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetUpload() {
+            uploadForm.reset();
+            document.querySelector('.drop-zone-content').classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            document.getElementById('uploadError').textContent = '';
+            document.getElementById('uploadSuccess').textContent = '';
+        }
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) {
+                document.getElementById('uploadError').textContent = 'Please select a file first.';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = 'Analyzing...';
+            document.getElementById('uploadError').textContent = '';
+            document.getElementById('uploadSuccess').textContent = '';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('resultImage').src = data.imageUrl;
+                    document.getElementById('predictionClass').textContent = data.result.class;
+                    document.getElementById('confidenceScore').textContent = data.result.confidence + '%';
+                    resultSection.classList.remove('hidden');
+                    document.getElementById('uploadSuccess').textContent = 'Analysis complete!';
+                } else {
+                    document.getElementById('uploadError').textContent = data.message;
+                }
+            } catch (error) {
+                document.getElementById('uploadError').textContent = 'Upload failed. Please try again.';
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze Scan';
+            }
+        });
+    </script>
+</body>
+</html>

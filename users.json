@@ -1,0 +1,22 @@
+{
+  "admin": {
+    "password": "admin123",
+    "name": "Administrator",
+    "role": "admin"
+  },
+  "doctor1": {
+    "password": "doc123",
+    "name": "Dr. Smith",
+    "role": "doctor"
+  },
+  "patient001": {
+    "password": "patient123",
+    "name": "John Doe",
+    "role": "patient"
+  },
+  "admin1": {
+    "password": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "name": "Aditi Yadav",
+    "role": "patient"
+  }
+}
